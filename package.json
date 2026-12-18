@@ -1,0 +1,11 @@
+{
+  "name": "opengym-tv",
+  "version": "1.2.0",
+  "private": true,
+  "description": "A hands-free TV screen that follows the workout running in openGym",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=22" }
+}

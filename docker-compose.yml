@@ -1,0 +1,17 @@
+# openGym TV with Docker Compose. Copy .env.example to .env and fill it in, then:
+#   docker compose up -d --build
+# Put HTTPS in front of port 3000 (see docs/DEPLOY.md).
+services:
+  opengym-tv:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      OPENGYM_URL: ${OPENGYM_URL:?set OPENGYM_URL in .env}
+      OPENGYM_TOKEN: ${OPENGYM_TOKEN:-}
+    volumes:
+      - opengym-tv-data:/data
+
+volumes:
+  opengym-tv-data:

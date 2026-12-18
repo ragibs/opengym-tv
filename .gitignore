@@ -1,0 +1,15 @@
+# Secrets and local settings
+.env
+android/signing/
+
+# Build output
+android/build/
+*.apk
+*.idsig
+
+# Local data (pairings, HD animations)
+data/
+media/
+
+.DS_Store
+node_modules/

@@ -1,0 +1,117 @@
+# openGym TV
+
+A hands-free TV screen for [openGym](https://github.com/DuarteSantos8/openGym). Start a workout
+on your phone or watch and the TV follows along by itself: the current exercise with its
+animation, the set, weight × reps, the rest countdown and what's next. You never touch a remote.
+
+![The idle screen: a large clock, the date and the week's plan](docs/idle.png)
+
+## What it shows
+
+- **During a workout:** the exercise and its looping animation, "Set 2 of 4", the target
+  (`185 lb × 5`), left/right side for single-side sets, the rest countdown with the next set, a
+  "Paused" chip, what's up next, elapsed time and overall progress.
+- **How to load the bar** (optional, needs an API token): `70 lb per side` with the plates to put
+  on each side, drawn as round plates. It uses openGym's own rules: your plate set, your bar
+  weights and whether the exercise loads per side or as one stack.
+- **Between workouts:** a large clock, the date and the week's plan from openGym
+  (`Today Rest · Sun Push A`).
+- **HD animations** (optional): your own video or animated WebP per exercise. Without one, the TV
+  uses openGym's own 180 px animation.
+
+## How it works
+
+The openGym app leaves a snapshot of the running workout in a mailbox on your openGym server for
+paired watches (the "watch relay"). openGym TV pairs with your server the way a watch does, reads
+that snapshot every 2 seconds and never writes anything back.
+
+```
+iPhone / Apple Watch ──► your openGym server ──► opengym-tv ──► TV browser or the Android TV app
+                         (watch mailbox,          (this repo)
+                          plan via API token)
+```
+
+- **Read-only.** The watch link can only read the mailbox, and the optional API token is
+  view-only. Nothing here can change a workout or a plan.
+- **Nothing to change in openGym.** The screen appears under Settings → Zepp OS watch under the
+  name you give it. Unpairing it there, "Sign out everywhere" or a new password cuts it off.
+- **About 2–3 s behind your phone.** Sets logged on the watch while the phone is locked reach the
+  TV when the phone wakes, because the snapshot comes from the phone app.
+- **No dependencies.** One Node 22 server and plain HTML, CSS and JavaScript.
+
+## Quick start
+
+```bash
+docker build -t opengym-tv .
+docker run -d --name opengym-tv -p 3000:3000 \
+  -e OPENGYM_URL=https://gym.example.com \
+  -v opengym-tv-data:/data \
+  opengym-tv
+```
+
+Put it behind HTTPS (a TV pairing cookie is `Secure`), open it on the TV, and pair it from your
+phone. [docs/DEPLOY.md](docs/DEPLOY.md) covers Docker Compose, Coolify, HTTPS, the API token,
+updates and troubleshooting.
+
+## Pairing a screen
+
+1. Open openGym TV on the TV: the Android TV app, or your opengym-tv address in a TV browser. It
+   shows a 6-character code and a QR code.
+2. In openGym, open **Settings → Zepp OS watch → Pair a watch**. It shows a 12-character code
+   that lasts 10 minutes.
+3. Scan the TV's QR code with your phone. The pairing page opens with the TV's code already
+   filled in. Type openGym's code, name the screen ("Living room projector") and tap **Pair TV**.
+
+The TV switches over by itself. Pair more screens the same way. openGym keeps up to 5 watch
+links per profile.
+
+## Configuration
+
+| Variable | Required | Default | What it does |
+|---|---|---|---|
+| `OPENGYM_URL` | yes | | Your openGym server, e.g. `https://gym.example.com` |
+| `OPENGYM_TOKEN` | no | | A view-only openGym API token. Turns on per-side loading, plates and the week's plan. See [docs/DEPLOY.md](docs/DEPLOY.md#the-api-token-optional) |
+| `PORT` | no | `3000` | The port the server listens on |
+| `DATA_DIR` | no | `/data` | Where the pairing state lives. Keep it on a volume |
+| `MEDIA_DIR` | no | `$DATA_DIR/media` | Your HD animations. See [docs/HD-VIDEOS.md](docs/HD-VIDEOS.md) |
+
+## The Android TV app
+
+`android/` is a small launcher app: it opens your opengym-tv page full screen, keeps the screen
+on and reconnects after Wi-Fi drops. It's built with the Android SDK's own tools, without
+Gradle:
+
+```bash
+TV_URL=https://tv.example.com/ android/build.sh
+adb connect <tv-ip>:5555
+adb install -r openGym-TV.apk
+```
+
+[docs/DEPLOY.md](docs/DEPLOY.md#the-android-tv-app) has the details. Any TV browser works too.
+
+## Files
+
+| Path | What |
+|---|---|
+| `server.js` | Pairing, reading openGym's mailbox, serving the pages and media |
+| `plan.js` | With an API token: plate loading and the week's plan, following openGym's own rules |
+| `public/` | The TV page (`index.html`, `tv.css`, `tv.js`) and the phone's pairing page (`pair.*`) |
+| `Dockerfile` | The image to build from this repository |
+| `Dockerfile.coolify` | For Coolify without Git: the files are mounted as file storages |
+| `docker-compose.yml` | An example for Docker Compose |
+| `android/` | The Android TV app and `build.sh` |
+| `docs/` | Deployment, HD animations, screenshots |
+
+`GET /healthz` reports a fingerprint of each source file and the token status, so you can check
+that a deployment runs what you expect.
+
+## Licence
+
+AGPL-3.0-or-later, the same as openGym. `plan.js` follows openGym's plate-loading and scheduling
+code, and its exercise-equipment table comes from openGym's catalogue.
+
+openGym's media licence still applies to openGym's own animations: self-hosted servers may show
+them at 180 px. If you add HD animations, use ones you're allowed to use, such as your own
+recordings or licensed footage. Don't copy them out of the openGym apps.
+
+openGym TV is an independent companion project, not part of openGym.

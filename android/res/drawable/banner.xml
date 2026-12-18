@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV home-row banner (16:9): the icon mark on the left, a lime bar suggesting the
+     progress line of the TV screen. Text comes from the app label under the banner. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="180dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#0B0C0B" android:pathData="M0,0h320v180h-320z" />
+    <path android:strokeColor="#A6E22E" android:strokeWidth="8" android:fillColor="#00000000"
+        android:pathData="M44,40h92a10,10 0,0 1,10 10v58a10,10 0,0 1,-10 10h-92a10,10 0,0 1,-10 -10v-58a10,10 0,0 1,10 -10z" />
+    <path android:strokeColor="#A6E22E" android:strokeWidth="8" android:strokeLineCap="round" android:pathData="M72,140h36" />
+    <path android:strokeColor="#F4F5F2" android:strokeWidth="7" android:strokeLineCap="round"
+        android:pathData="M60,79h10M110,79h10M70,64v30M110,64v30M70,79h40" />
+    <path android:fillColor="#F4F5F2" android:pathData="M176,62h108a6,6 0,0 1,0 12h-108a6,6 0,0 1,0 -12z" />
+    <path android:fillColor="#6C7069" android:pathData="M176,88h80a5,5 0,0 1,0 10h-80a5,5 0,0 1,0 -10z" />
+    <path android:fillColor="#262A26" android:pathData="M176,112h108a3,3 0,0 1,0 6h-108a3,3 0,0 1,0 -6z" />
+    <path android:fillColor="#A6E22E" android:pathData="M176,112h62v6h-62a3,3 0,0 1,0 -6z" />
+</vector>
