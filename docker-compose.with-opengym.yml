@@ -1,0 +1,33 @@
+# openGym TV next to openGym on the same Docker host.
+#
+# It joins openGym's own Compose network and talks to openGym's `web` container directly, so
+# nothing goes out to the internet and back. openGym's docker-compose.yml stays untouched.
+#
+#   cp .env.example .env            # OPENGYM_TOKEN is optional; leave OPENGYM_URL out
+#   docker compose -f docker-compose.with-opengym.yml up -d --build
+#
+# Start openGym first: this network only exists while its stack does. See docs/DEPLOY.md.
+services:
+  opengym-tv:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${TV_PORT:-3000}:3000"
+    environment:
+      # openGym's web container, as the other containers on its network see it. If you changed
+      # NGINX_PORT in openGym's .env, add it here: http://web:<NGINX_PORT>.
+      OPENGYM_URL: ${OPENGYM_INTERNAL_URL:-http://web}
+      OPENGYM_TOKEN: ${OPENGYM_TOKEN:-}
+    volumes:
+      - opengym-tv-data:/data
+    networks:
+      - opengym
+
+networks:
+  opengym:
+    external: true
+    # openGym's Compose project is named "opengym", so its network is "opengym_default".
+    name: ${OPENGYM_NETWORK:-opengym_default}
+
+volumes:
+  opengym-tv-data:

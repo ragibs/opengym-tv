@@ -387,6 +387,7 @@
     if (d.status === 'active') return drawLive(d);
     if (d.status === 'idle' || d.status === 'unpaired') return drawIdle();
     show('trouble');
+    $('trouble-title').textContent = "Can't reach openGym";
     $('trouble-detail').textContent = (d.detail || 'Trying again') + '…';
   }
 
@@ -396,7 +397,17 @@
     // The screen's own date and zone: the week's plan is by this calendar, not the server's.
     fetch('/api/state?d=' + isoDate(0) + '&tz=' + new Date().getTimezoneOffset(), { cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) {
-        if (r.status === 401) { location.reload(); throw new Error('no cookie'); }
+        if (r.status === 401) {
+          // No pairing cookie. Over plain http (not localhost) the browser never keeps one, so
+          // reloading would only loop: say what's needed instead.
+          if (!window.isSecureContext) {
+            show('trouble');
+            $('trouble-title').textContent = 'This screen needs HTTPS';
+            $('trouble-detail').textContent = 'Open it at an https:// address. See "Home network only" in docs/DEPLOY.md.';
+            throw new Error('insecure');
+          }
+          location.reload(); throw new Error('no cookie');
+        }
         return r.json();
       })
       .then(function (d) {
@@ -407,7 +418,7 @@
         $('offline').hidden = true;
         draw();
       })
-      .catch(function () { failures++; if (failures >= 3) $('offline').hidden = false; })
+      .catch(function (e) { failures++; if (failures >= 3 && !(e && e.message === 'insecure')) $('offline').hidden = false; })
       .then(function () { setTimeout(poll, failures ? POLL_SLOW_MS : POLL_MS); });
   }
 

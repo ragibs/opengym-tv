@@ -1,8 +1,16 @@
 # openGym TV
 
-A hands-free TV screen for [openGym](https://github.com/DuarteSantos8/openGym). Start a workout
-on your phone or watch and the TV follows along by itself: the current exercise with its
-animation, the set, weight × reps, the rest countdown and what's next. You never touch a remote.
+A companion tool for [openGym](https://github.com/DuarteSantos8/openGym) that puts your workout
+on a TV, projector or any big screen while you train. Start a workout on your phone or watch and
+the big screen follows along by itself: the current exercise with its animation, the set,
+weight × reps, the rest countdown and what's next. You never touch a remote.
+
+> **Not part of openGym.** openGym TV is an independent, unofficial companion project. It isn't
+> made, endorsed or supported by the openGym project. It needs your own self-hosted openGym
+> server, and it only shows what that server already has. All credit for openGym (the app, the
+> server, the watch relay, the exercise library and its media) goes to the
+> [openGym project](https://github.com/DuarteSantos8/openGym) and its authors. See
+> [Credits](#credits).
 
 ![The idle screen: a large clock, the date and the week's plan](docs/idle.png)
 
@@ -56,8 +64,9 @@ docker run -d --name opengym-tv -p 3000:3000 \
 ```
 
 Put it behind HTTPS (a TV pairing cookie is `Secure`), open it on the TV, and pair it from your
-phone. [docs/DEPLOY.md](docs/DEPLOY.md) covers Docker Compose, Coolify, HTTPS, the API token,
-updates and troubleshooting.
+phone. [docs/DEPLOY.md](docs/DEPLOY.md) covers Docker Compose, running next to openGym on the
+same Docker host, home networks without a public domain, Coolify, the API token, updates and
+troubleshooting.
 
 ## Pairing a screen
 
@@ -104,18 +113,30 @@ adb install -r openGym-TV.apk
 | `Dockerfile` | The image to build from this repository |
 | `Dockerfile.coolify` | For Coolify without Git: the files are mounted as file storages |
 | `docker-compose.yml` | An example for Docker Compose |
+| `docker-compose.with-opengym.yml` | Runs next to openGym's own Compose stack, on its network |
 | `android/` | The Android TV app and `build.sh` |
 | `docs/` | Deployment guide and screenshots |
 
 `GET /healthz` reports a fingerprint of each source file and the token status, so you can check
 that a deployment runs what you expect.
 
+## Credits
+
+openGym TV exists because of [openGym](https://github.com/DuarteSantos8/openGym), and all credit
+for openGym belongs to its project and authors. That includes the app, the server, the watch
+relay this screen reads, the exercise library and every exercise animation and image.
+
+- **Media:** the exercise animations on the screen come from your own openGym server, under
+  openGym's media licence. openGym TV stores and ships no media of its own, and the screenshots
+  here cover the animations rather than republish them.
+- **Code:** `plan.js` follows openGym's plate-loading and scheduling code so the screen agrees
+  with the app, and its exercise-equipment table comes from openGym's catalogue.
+- **Names:** "openGym" is the openGym project's name, used here only to say what this tool
+  works with.
+
+openGym TV is not affiliated with or endorsed by the openGym project. Please don't report
+openGym TV problems to openGym; open an issue here instead.
+
 ## Licence
 
-AGPL-3.0-or-later, the same as openGym. `plan.js` follows openGym's plate-loading and scheduling
-code, and its exercise-equipment table comes from openGym's catalogue.
-
-The exercise animations come from your own openGym server, under openGym's media licence.
-openGym TV stores no animations of its own.
-
-openGym TV is an independent companion project, not part of openGym.
+AGPL-3.0-or-later, the same as openGym.

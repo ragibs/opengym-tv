@@ -6,7 +6,8 @@ openGym TV is one small Node 22 server with no dependencies. Whichever way you r
   it.
 - **HTTPS in front of openGym TV.** The TV keeps its pairing in a `Secure` cookie, and browsers
   only store those over HTTPS (or on `localhost`). Any reverse proxy works: Caddy, Traefik,
-  nginx, Cloudflare Tunnel.
+  nginx, Cloudflare Tunnel. No public domain? See
+  [Home network only](#home-network-only-no-public-domain).
 - **A persistent `/data` volume.** It holds the pairing state (`tv.json`). Without it, every
   restart means pairing the screens again.
 
@@ -14,6 +15,8 @@ Contents:
 
 - [Docker](#docker)
 - [Docker Compose](#docker-compose)
+- [Next to openGym (same Docker host)](#next-to-opengym-same-docker-host)
+- [Home network only (no public domain)](#home-network-only-no-public-domain)
 - [Coolify](#coolify)
 - [Running without Docker](#running-without-docker)
 - [The API token (optional)](#the-api-token-optional)
@@ -56,6 +59,109 @@ curl https://tv.example.com/healthz
 cp .env.example .env      # then set OPENGYM_URL (and OPENGYM_TOKEN if you use one)
 docker compose up -d --build
 ```
+
+## Next to openGym (same Docker host)
+
+If openGym already runs with its own `docker-compose.yml` on this machine, run openGym TV beside
+it. It joins openGym's Compose network and talks to openGym's `web` container directly, so its
+requests never leave the machine. openGym's own files stay untouched, so updating openGym works
+as before.
+
+1. Start openGym as usual. Its Compose project is called `opengym`, so its network is
+   `opengym_default`. Check that it's there:
+
+   ```bash
+   docker network ls | grep opengym_default
+   ```
+
+2. In this repository:
+
+   ```bash
+   cp .env.example .env    # set OPENGYM_TOKEN if you use one; OPENGYM_URL isn't needed here
+   docker compose -f docker-compose.with-opengym.yml up -d --build
+   ```
+
+3. Put HTTPS in front of port 3000. If openGym already sits behind a reverse proxy, add a second
+   site for the TV next to it. Without a public domain, see
+   [Home network only](#home-network-only-no-public-domain).
+
+`docker-compose.with-opengym.yml` reaches openGym at `http://web`. Change it in `.env` when your
+setup differs:
+
+| Variable | Default | When to change it |
+|---|---|---|
+| `OPENGYM_INTERNAL_URL` | `http://web` | You set `NGINX_PORT` in openGym's `.env` (use `http://web:<port>`), or serve openGym under a `BASE_PATH` (add the path) |
+| `OPENGYM_NETWORK` | `opengym_default` | You run openGym's stack under another project name (`<name>_default`) |
+| `TV_PORT` | `3000` | Port 3000 is already taken on the host |
+
+openGym must be running when openGym TV starts, because the network only exists while openGym's
+stack does. Both restart on their own after a reboot.
+
+## Home network only (no public domain)
+
+The TV keeps its pairing in a `Secure` cookie, and browsers only keep those over HTTPS.
+Opening openGym TV at a plain address such as `http://192.168.1.20:3000` doesn't work: the TV
+shows **"This screen needs HTTPS"** and can't be paired. A self-signed certificate doesn't help
+either: TV browsers and Android apps don't trust certificates you install yourself.
+
+Here are three ways to get HTTPS on a home network, easiest first.
+
+### Tailscale
+
+Works without a domain. Only devices signed in to your tailnet can reach it.
+
+1. Install Tailscale on the machine running openGym TV, and turn on **MagicDNS** and **HTTPS
+   Certificates** under DNS in the Tailscale admin console.
+2. Serve the TV over HTTPS from that machine:
+
+   ```bash
+   sudo tailscale serve --bg 3000
+   ```
+
+   The TV address is `https://<machine-name>.<tailnet-name>.ts.net`. `tailscale serve status`
+   shows it.
+3. Install the Tailscale app on the TV (it's on Google Play for Android TV) and on the phone
+   you pair with, and sign both in.
+4. Open that address on the TV, or build the Android TV app with it as `TV_URL`.
+
+### Cloudflare Tunnel
+
+Needs a domain on Cloudflare, and opens no ports on your router. The TV address is reachable
+from the internet, but that's no wider than openGym itself: a screen sees nothing until it's
+paired, and pairing takes a fresh code from your openGym account.
+
+1. In Cloudflare's Zero Trust dashboard, create a tunnel and copy its token.
+2. Add `cloudflared` next to openGym TV, for example in `docker-compose.with-opengym.yml`, and
+   put `TUNNEL_TOKEN=<the token>` in `.env`:
+
+   ```yaml
+     cloudflared:
+       image: cloudflare/cloudflared:latest
+       restart: unless-stopped
+       command: tunnel --no-autoupdate run
+       environment:
+         TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+       networks:
+         - opengym
+   ```
+
+3. In the tunnel, add a public hostname such as `tv.example.com` with the service
+   `http://opengym-tv:3000`.
+
+### Your own domain, pointing at a home address
+
+For a home-only address with a real certificate:
+
+1. Add a DNS record such as `tv.home.example.com` pointing at the server's home address, for
+   example `192.168.1.20`. With Cloudflare, leave the proxy off (grey cloud).
+2. Get a Let's Encrypt certificate with a **DNS challenge**. It works without the server being
+   reachable from the internet. Nginx Proxy Manager and Traefik both support it with your DNS
+   provider's API key.
+3. Proxy `tv.home.example.com` to port 3000.
+
+Some routers refuse DNS answers that point at a home address ("DNS rebinding protection"). If
+the TV can't resolve the name, allow that domain in the router, or add the name to your local
+DNS (Pi-hole, AdGuard Home or the router's own).
 
 ## Coolify
 
@@ -171,7 +277,8 @@ survive updates as long as `/data` is a persistent volume.
 
 | What you see | Why, and what to do |
 |---|---|
-| The TV keeps showing a new pairing code after you pair | The cookie isn't kept: the page isn't served over HTTPS, or the TV browser blocks cookies. |
+| "This screen needs HTTPS" | The page is open at a plain `http://` address, where browsers keep no pairing cookie. See [Home network only](#home-network-only-no-public-domain). |
+| The TV keeps showing a new pairing code after you pair | The cookie isn't kept: the TV browser blocks cookies, or a proxy in front strips them. |
 | "openGym unpaired this screen. Pair it again" | The watch link ended: it was unpaired in openGym, someone used "Sign out everywhere" or changed the password, or it went unused for 90 days. Pair again. |
 | "Can't reach openGym" | The server can't reach `OPENGYM_URL`. Check the address and the network between the two. |
 | The workout doesn't change on the TV | The snapshot comes from the phone app. Open openGym on the phone; sets logged on a locked phone's watch arrive when the phone wakes. |
