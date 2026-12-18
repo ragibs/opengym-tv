@@ -6,6 +6,13 @@ animation, the set, weight × reps, the rest countdown and what's next. You neve
 
 ![The idle screen: a large clock, the date and the week's plan](docs/idle.png)
 
+| During a workout | |
+|---|---|
+| ![Dumbbell Romanian deadlift: exercise 1 of 6, all four sets done, 40 lb × 10, with last time's sets](docs/screenshots/workout-rdl.png) | ![Cable pull through with rope: exercise 4 of 6, all three sets done, 25 lb × 15](docs/screenshots/workout-pull-through.png) |
+
+Screenshots from a projector. The exercise animation (left) comes from your own openGym server;
+it's covered here because openGym's artwork isn't ours to republish.
+
 ## What it shows
 
 - **During a workout:** the exercise and its looping animation (from your own openGym server),
