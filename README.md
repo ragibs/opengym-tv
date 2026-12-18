@@ -6,8 +6,8 @@ the big screen follows along by itself: the current exercise with its animation,
 weight × reps, the rest countdown and what's next. You never touch a remote.
 
 > **Not part of openGym.** openGym TV is an independent, unofficial companion project. It isn't
-> made, endorsed or supported by the openGym project. It needs your own self-hosted openGym
-> server, and it only shows what that server already has. All credit for openGym (the app, the
+> made, endorsed or supported by the openGym project. It works only with a **self-hosted openGym
+> server**, and it only shows what that server already has. All credit for openGym (the app, the
 > server, the watch relay, the exercise library and its media) goes to the
 > [openGym project](https://github.com/DuarteSantos8/openGym) and its authors. See
 > [Credits](#credits).
@@ -32,6 +32,15 @@ it's covered here because openGym's artwork isn't ours to republish.
   weights and whether the exercise loads per side or as one stack.
 - **Between workouts:** a large clock, the date and the week's plan from openGym
   (`Today Rest · Sun Push A`).
+
+## What you need
+
+- **A self-hosted openGym server**, with your phone app connected to it. openGym TV doesn't work
+  with the openGym phone app on its own ("On this phone only, not connected to a server"): in
+  that mode everything stays on the phone, and there's no server for a TV to follow. That's
+  the same reason openGym's own Zepp OS watch app needs a server.
+- **HTTPS** for the TV page (see [docs/DEPLOY.md](docs/DEPLOY.md)).
+- **A TV or projector with a browser**, or an Android TV device for the app in `android/`.
 
 ## How it works
 
@@ -84,7 +93,7 @@ links per profile.
 
 | Variable | Required | Default | What it does |
 |---|---|---|---|
-| `OPENGYM_URL` | yes | | Your openGym server, e.g. `https://gym.example.com` |
+| `OPENGYM_URL` | yes | | Your self-hosted openGym server, e.g. `https://gym.example.com`. Checked at start: `/healthz` reports `"opengym": "ok"` once it answers as openGym |
 | `OPENGYM_TOKEN` | no | | A view-only openGym API token. Turns on per-side loading, plates and the week's plan. See [docs/DEPLOY.md](docs/DEPLOY.md#the-api-token-optional) |
 | `PORT` | no | `3000` | The port the server listens on |
 | `DATA_DIR` | no | `/data` | Where the pairing state lives. Keep it on a volume |

@@ -110,6 +110,29 @@ async function redeemWatchCode (code, name = 'TV screen') {
   return r.ok && typeof body.token === 'string' ? body.token : null;
 }
 
+/* ---------- is OPENGYM_URL a self-hosted openGym server? ---------- */
+// openGym TV needs an openGym server: the phone app on its own ("On this phone only") keeps
+// everything on the phone and has no watch mailbox to read. openGym answers GET /api/health with
+// { ok, writable }; anything else at that address is not openGym. Checked at start and then every
+// minute until there is an answer, since openGym may still be starting.
+let opengymStatus = 'checking';
+async function checkOpenGym () {
+  try {
+    const r = await fetch(OPENGYM_URL + '/api/health', { signal: AbortSignal.timeout(8000) });
+    const body = await r.json().catch(() => null);
+    opengymStatus = body && typeof body === 'object' && typeof body.ok === 'boolean' && typeof body.writable === 'boolean'
+      ? (body.ok ? 'ok' : 'openGym answered, but its data is not writable')
+      : 'not an openGym server (no openGym answer at /api/health)';
+  } catch { opengymStatus = 'unreachable'; }
+  if (opengymStatus !== 'ok') console.error(`OPENGYM_URL ${OPENGYM_URL}: ${opengymStatus}. openGym TV needs a self-hosted openGym server.`);
+  else console.log(`OPENGYM_URL ${OPENGYM_URL}: openGym server found`);
+  return opengymStatus;
+}
+(async function watchOpenGym () {
+  const s = await checkOpenGym();
+  if (s !== 'ok') setTimeout(watchOpenGym, 60000).unref();
+})();
+
 /* ---------- the workout, from openGym's mailbox ---------- */
 let boxCache = { at: 0, value: null };
 async function readBox () {
@@ -212,7 +235,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
-    if (req.method === 'GET' && p === '/healthz') return json(res, 200, { ok: true, source: SOURCE, plan: planStatus() });
+    if (req.method === 'GET' && p === '/healthz') return json(res, 200, { ok: true, opengym: opengymStatus, source: SOURCE, plan: planStatus() });
 
     // The TV page. A screen without a cookie gets one now, so it can be paired.
     if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
@@ -282,6 +305,9 @@ const server = http.createServer(async (req, res) => {
       const og = String(body.opengym || '');
       const entry = tvCodes.get(tv);
       if (!entry || entry.exp <= Date.now()) { strike(ip); return json(res, 400, { error: 'That TV code is wrong or expired. Check the code on the TV.' }); }
+      if (opengymStatus !== 'ok' && await checkOpenGym() !== 'ok') {
+        return json(res, 502, { error: `This screen's server can't find a self-hosted openGym server at its OPENGYM_URL: ${opengymStatus}. openGym TV only works with one; openGym kept on the phone alone has nothing to pair with.` });
+      }
       const name = cleanName(body.name) || entry.device || 'TV screen';
       const token = await redeemWatchCode(og, name);
       if (!token) { strike(ip); return json(res, 400, { error: 'openGym did not accept that pairing code. Make a new one and try again.' }); }

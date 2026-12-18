@@ -2,8 +2,9 @@
 
 openGym TV is one small Node 22 server with no dependencies. Whichever way you run it, you need:
 
-- **Your openGym server's address** (`OPENGYM_URL`). The openGym TV server must be able to reach
-  it.
+- **A self-hosted openGym server** and its address (`OPENGYM_URL`). The openGym TV server must
+  be able to reach it. The openGym phone app on its own ("On this phone only") isn't enough:
+  it keeps everything on the phone, with no server for the TV to follow.
 - **HTTPS in front of openGym TV.** The TV keeps its pairing in a `Secure` cookie, and browsers
   only store those over HTTPS (or on `localhost`). Any reverse proxy works: Caddy, Traefik,
   nginx, Cloudflare Tunnel. No public domain? See
@@ -281,6 +282,8 @@ survive updates as long as `/data` is a persistent volume.
 | The TV keeps showing a new pairing code after you pair | The cookie isn't kept: the TV browser blocks cookies, or a proxy in front strips them. |
 | "openGym unpaired this screen. Pair it again" | The watch link ended: it was unpaired in openGym, someone used "Sign out everywhere" or changed the password, or it went unused for 90 days. Pair again. |
 | "Can't reach openGym" | The server can't reach `OPENGYM_URL`. Check the address and the network between the two. |
+| `/healthz` says `"opengym": "not an openGym server…"`, or pairing says it can't find one | `OPENGYM_URL` points at something other than openGym's API (another site, or a proxy's sign-in page). Point it at your openGym server and let `/api/*` through. |
+| Your phone app says "On this phone only, not connected to a server" | openGym is running only on the phone, so there's nothing for the TV to follow. Connect the app to a self-hosted openGym server first (openGym's own docs cover that). |
 | The workout doesn't change on the TV | The snapshot comes from the phone app. Open openGym on the phone; sets logged on a locked phone's watch arrive when the phone wakes. |
 | No per-side line or week plan | `GET /healthz` should say `"plan": "ok"`. A cable, dumbbell or pin machine shows no plates unless you've set it to load per side in openGym. |
 | "your plates can't make the last 1.25 lb a side" | Your plate set has nothing that small. Add small plates to your inventory in openGym if you own them. |
