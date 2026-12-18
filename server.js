@@ -21,7 +21,6 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
 const OPENGYM_URL = (process.env.OPENGYM_URL || '').replace(/\/+$/, '');
 const DATA_DIR = process.env.DATA_DIR || '/data';
-const MEDIA_DIR = process.env.MEDIA_DIR || path.join(DATA_DIR, 'media');
 const STATE_FILE = path.join(DATA_DIR, 'tv.json');
 const BOX_CACHE_MS = 1000;            // several screens polling share one read of the mailbox
 const TV_CODE_TTL_MS = 15 * 60 * 1000;
@@ -180,60 +179,7 @@ function view (box) {
   };
 }
 
-/* ---------- exercise media: your own HD files first, else openGym's 180 px ---------- */
-const MEDIA_TYPES = { '.mp4': 'video/mp4', '.webm': 'video/webm', '.webp': 'image/webp', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png' };
-const CLIP_EXTS = ['.mp4', '.webm', '.webp', '.gif'];
-const STILL_EXTS = ['.jpg', '.jpeg', '.png', '.webp'];
-let mapCache = { at: 0, map: {} };
-function mediaMap () {
-  if (Date.now() - mapCache.at < 10000) return mapCache.map;
-  let map = {};
-  try { const m = JSON.parse(fs.readFileSync(path.join(MEDIA_DIR, 'map.json'), 'utf8')); if (m && typeof m === 'object') map = m; } catch { /* none */ }
-  mapCache = { at: Date.now(), map };
-  return map;
-}
-// A path inside MEDIA_DIR, never outside it.
-function inMedia (rel) {
-  const p = path.resolve(MEDIA_DIR, rel);
-  return p.startsWith(path.resolve(MEDIA_DIR) + path.sep) ? p : null;
-}
-const isFile = p => { try { return !!p && fs.statSync(p).isFile(); } catch { return false; } };
-function localMedia (kind, id) {
-  if (kind === 'clip') {
-    const mapped = mediaMap()[id];
-    if (typeof mapped === 'string') { const p = inMedia(mapped); if (isFile(p)) return p; }
-  }
-  for (const ext of kind === 'clip' ? CLIP_EXTS : STILL_EXTS) {
-    const p = inMedia(path.join(kind, id + ext));
-    if (isFile(p)) return p;
-  }
-  return null;
-}
-// Which kind of clip a screen gets for an exercise: it draws a video or an image accordingly.
-function mediaInfo (id) {
-  const local = localMedia('clip', id);
-  if (local) {
-    const ext = path.extname(local).toLowerCase();
-    return { hd: true, clip: ext === '.mp4' || ext === '.webm' ? 'video' : 'image' };
-  }
-  return { hd: false, clip: 'video' }; // openGym's own: an MP4 loop
-}
-function serveLocal (req, res, file) {
-  const type = MEDIA_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
-  const size = fs.statSync(file).size;
-  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
-  const base = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600' };
-  if (range && (range[1] || range[2])) {
-    let start = range[1] ? Number(range[1]) : size - Number(range[2]);
-    let end = range[1] && range[2] ? Number(range[2]) : size - 1;
-    start = Math.max(0, start); end = Math.min(size - 1, end);
-    if (start > end) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
-    res.writeHead(206, { ...base, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
-    return fs.createReadStream(file, { start, end }).pipe(res);
-  }
-  res.writeHead(200, { ...base, 'Content-Length': size });
-  fs.createReadStream(file).pipe(res);
-}
+/* ---------- exercise animations: your openGym server's own, passed through ---------- */
 async function proxyOpenGym (req, res, rel) {
   try {
     const headers = req.headers.range ? { Range: req.headers.range } : {};
@@ -289,7 +235,6 @@ const server = http.createServer(async (req, res) => {
       }
       const v = view(await readBox());
       v.version = VERSION;
-      if (v.status === 'active') v.media = Object.fromEntries(v.workout.entries.map(e => [e.id, mediaInfo(e.id)]));
       // With an openGym API token: how to load each weight, and the week's plan when idle.
       if (planEnabled() && (v.status === 'active' || v.status === 'idle')) {
         const S = await profile();
@@ -348,13 +293,11 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, name, screens: state.screens.length });
     }
 
-    // Exercise media, for paired screens only.
+    // Exercise animations from your openGym server, for paired screens only.
     const m = /^\/media\/(clip|still)\/([A-Za-z0-9_-]{1,40})$/.exec(p);
     if (req.method === 'GET' && m) {
       if (!isPaired(screenId(req))) return send(res, 403, 'not paired');
       const [, kind, id] = m;
-      const local = localMedia(kind, id);
-      if (local) return serveLocal(req, res, local);
       return proxyOpenGym(req, res, kind === 'clip' ? `clip/${id}.mp4` : `still/${id}.webp`);
     }
 

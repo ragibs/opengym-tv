@@ -258,7 +258,8 @@
     setClip(null);
   }
 
-  function setClip (id, info, upNext) {
+  // The exercise's animation, from your openGym server (passed through this one).
+  function setClip (id, upNext) {
     var frame = $('media-frame');
     $('media-tag').hidden = !upNext;
     if (id === shownClip) return;
@@ -266,21 +267,12 @@
     var old = Array.prototype.slice.call(frame.children);
     old.forEach(function (el) { el.classList.add('leaving'); setTimeout(function () { el.remove(); }, 450); });
     if (!id) return;
-    info = info || { clip: 'video', hd: false };
-    frame.classList.toggle('dark', !!info.hd);
-    var el;
-    if (info.clip === 'image') {
-      el = document.createElement('img');
-      el.src = '/media/clip/' + encodeURIComponent(id);
-      el.alt = '';
-    } else {
-      el = document.createElement('video');
-      el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true;
-      el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
-      el.poster = '/media/still/' + encodeURIComponent(id);
-      el.src = '/media/clip/' + encodeURIComponent(id);
-      el.addEventListener('canplay', function () { el.play().catch(function () {}); });
-    }
+    var el = document.createElement('video');
+    el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true;
+    el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
+    el.poster = '/media/still/' + encodeURIComponent(id);
+    el.src = '/media/clip/' + encodeURIComponent(id);
+    el.addEventListener('canplay', function () { el.play().catch(function () {}); });
     el.addEventListener('error', function () {
       // No animation for this exercise (one of your own): its name instead.
       if (el.parentNode !== frame) return;
@@ -288,7 +280,6 @@
       n.className = 'noclip';
       var ex = data && data.workout && data.workout.entries.filter(function (e) { return e.id === id; })[0];
       n.textContent = ex ? title(ex.name) : '';
-      frame.classList.remove('dark');
       frame.replaceChild(n, el);
     });
     el.classList.add('leaving');
@@ -319,8 +310,7 @@
     $('rest').hidden = !resting;
 
     // media: the exercise being done, or during a rest the one coming up
-    var mediaIdx = focusIdx;
-    setClip(f.id, d.media && d.media[f.id], resting && focusIdx !== cur);
+    setClip(f.id, resting && focusIdx !== cur);
 
     // the exercise
     var key = W.id + '|' + focusIdx;

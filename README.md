@@ -8,16 +8,15 @@ animation, the set, weight × reps, the rest countdown and what's next. You neve
 
 ## What it shows
 
-- **During a workout:** the exercise and its looping animation, "Set 2 of 4", the target
-  (`185 lb × 5`), left/right side for single-side sets, the rest countdown with the next set, a
-  "Paused" chip, what's up next, elapsed time and overall progress.
+- **During a workout:** the exercise and its looping animation (from your own openGym server),
+  "Set 2 of 4", the target (`185 lb × 5`), left/right side for single-side sets, the rest
+  countdown with the next set, a "Paused" chip, what's up next, elapsed time and overall
+  progress.
 - **How to load the bar** (optional, needs an API token): `70 lb per side` with the plates to put
   on each side, drawn as round plates. It uses openGym's own rules: your plate set, your bar
   weights and whether the exercise loads per side or as one stack.
 - **Between workouts:** a large clock, the date and the week's plan from openGym
   (`Today Rest · Sun Push A`).
-- **HD animations** (optional): your own video or animated WebP per exercise. Without one, the TV
-  uses openGym's own 180 px animation.
 
 ## How it works
 
@@ -73,7 +72,6 @@ links per profile.
 | `OPENGYM_TOKEN` | no | | A view-only openGym API token. Turns on per-side loading, plates and the week's plan. See [docs/DEPLOY.md](docs/DEPLOY.md#the-api-token-optional) |
 | `PORT` | no | `3000` | The port the server listens on |
 | `DATA_DIR` | no | `/data` | Where the pairing state lives. Keep it on a volume |
-| `MEDIA_DIR` | no | `$DATA_DIR/media` | Your HD animations. See [docs/HD-VIDEOS.md](docs/HD-VIDEOS.md) |
 
 ## The Android TV app
 
@@ -93,14 +91,14 @@ adb install -r openGym-TV.apk
 
 | Path | What |
 |---|---|
-| `server.js` | Pairing, reading openGym's mailbox, serving the pages and media |
+| `server.js` | Pairing, reading openGym's mailbox, serving the pages and passing through your openGym server's exercise animations |
 | `plan.js` | With an API token: plate loading and the week's plan, following openGym's own rules |
 | `public/` | The TV page (`index.html`, `tv.css`, `tv.js`) and the phone's pairing page (`pair.*`) |
 | `Dockerfile` | The image to build from this repository |
 | `Dockerfile.coolify` | For Coolify without Git: the files are mounted as file storages |
 | `docker-compose.yml` | An example for Docker Compose |
 | `android/` | The Android TV app and `build.sh` |
-| `docs/` | Deployment, HD animations, screenshots |
+| `docs/` | Deployment guide and screenshots |
 
 `GET /healthz` reports a fingerprint of each source file and the token status, so you can check
 that a deployment runs what you expect.
@@ -110,8 +108,7 @@ that a deployment runs what you expect.
 AGPL-3.0-or-later, the same as openGym. `plan.js` follows openGym's plate-loading and scheduling
 code, and its exercise-equipment table comes from openGym's catalogue.
 
-openGym's media licence still applies to openGym's own animations: self-hosted servers may show
-them at 180 px. If you add HD animations, use ones you're allowed to use, such as your own
-recordings or licensed footage. Don't copy them out of the openGym apps.
+The exercise animations come from your own openGym server, under openGym's media licence.
+openGym TV stores no animations of its own.
 
 openGym TV is an independent companion project, not part of openGym.

@@ -7,8 +7,8 @@ openGym TV is one small Node 22 server with no dependencies. Whichever way you r
 - **HTTPS in front of openGym TV.** The TV keeps its pairing in a `Secure` cookie, and browsers
   only store those over HTTPS (or on `localhost`). Any reverse proxy works: Caddy, Traefik,
   nginx, Cloudflare Tunnel.
-- **A persistent `/data` volume.** It holds the pairing state (`tv.json`) and your HD
-  animations (`media/`). Without it, every restart means pairing the screens again.
+- **A persistent `/data` volume.** It holds the pairing state (`tv.json`). Without it, every
+  restart means pairing the screens again.
 
 Contents:
 
@@ -17,7 +17,6 @@ Contents:
 - [Coolify](#coolify)
 - [Running without Docker](#running-without-docker)
 - [The API token (optional)](#the-api-token-optional)
-- [HD animations](#hd-animations)
 - [The Android TV app](#the-android-tv-app)
 - [Updating](#updating)
 - [Troubleshooting](#troubleshooting)
@@ -125,17 +124,6 @@ when it changes. That stays well inside openGym's limit of 120 reads a minute.
 
 The token can't see the workout in progress (that still comes through the watch link) and can't
 change anything.
-
-## HD animations
-
-See [HD-VIDEOS.md](HD-VIDEOS.md). Put the files in the `/data` volume under `media/clip/`, for
-example:
-
-```bash
-docker cp 0289.mp4 opengym-tv:/data/media/clip/
-```
-
-New files show on the next exercise change, with no restart.
 
 ## The Android TV app
 

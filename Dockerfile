@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package.json server.js plan.js ./
 COPY public ./public
 ENV NODE_ENV=production PORT=3000 DATA_DIR=/data
-RUN mkdir -p /data/media/clip /data/media/still && chown -R node:node /data
+RUN mkdir -p /data && chown -R node:node /data
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD wget -qO- http://127.0.0.1:3000/healthz || exit 1

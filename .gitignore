@@ -7,7 +7,7 @@ android/build/
 *.apk
 *.idsig
 
-# Local data (pairings, HD animations)
+# Local data (pairings)
 data/
 media/
 
