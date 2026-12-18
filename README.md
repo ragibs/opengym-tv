@@ -65,12 +65,13 @@ iPhone / Apple Watch ──► your openGym server ──► opengym-tv ──�
 ## Quick start
 
 ```bash
-docker build -t opengym-tv .
 docker run -d --name opengym-tv -p 3000:3000 \
   -e OPENGYM_URL=https://gym.example.com \
   -v opengym-tv-data:/data \
-  opengym-tv
+  ghcr.io/ragibs/opengym-tv:latest
 ```
+
+The image runs on PCs and servers (amd64) and Raspberry Pi (arm64 and arm/v7).
 
 Put it behind HTTPS (a TV pairing cookie is `Secure`), open it on the TV, and pair it from your
 phone. [docs/DEPLOY.md](docs/DEPLOY.md) covers Docker Compose, running next to openGym on the
@@ -119,7 +120,8 @@ adb install -r openGym-TV.apk
 | `server.js` | Pairing, reading openGym's mailbox, serving the pages and passing through your openGym server's exercise animations |
 | `plan.js` | With an API token: plate loading and the week's plan, following openGym's own rules |
 | `public/` | The TV page (`index.html`, `tv.css`, `tv.js`) and the phone's pairing page (`pair.*`) |
-| `Dockerfile` | The image to build from this repository |
+| `Dockerfile` | The image, published as `ghcr.io/ragibs/opengym-tv` |
+| `.github/workflows/image.yml` | Builds and publishes that image on every change to `main` |
 | `Dockerfile.coolify` | For Coolify without Git: the files are mounted as file storages |
 | `docker-compose.yml` | An example for Docker Compose |
 | `docker-compose.with-opengym.yml` | Runs next to openGym's own Compose stack, on its network |

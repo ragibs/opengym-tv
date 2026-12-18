@@ -4,11 +4,14 @@
 # nothing goes out to the internet and back. openGym's docker-compose.yml stays untouched.
 #
 #   cp .env.example .env            # OPENGYM_TOKEN is optional; leave OPENGYM_URL out
-#   docker compose -f docker-compose.with-opengym.yml up -d --build
+#   docker compose -f docker-compose.with-opengym.yml pull
+#   docker compose -f docker-compose.with-opengym.yml up -d
+# (or `up -d --build` to build the image from this folder instead)
 #
 # Start openGym first: this network only exists while its stack does. See docs/DEPLOY.md.
 services:
   opengym-tv:
+    image: ghcr.io/ragibs/opengym-tv:latest
     build: .
     restart: unless-stopped
     ports:

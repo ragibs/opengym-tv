@@ -27,16 +27,32 @@ Contents:
 
 ## Docker
 
+A ready-made image is published for every change to `main`, for PCs and servers (amd64) and
+Raspberry Pi (arm64, and arm/v7 for 32-bit Raspberry Pi OS):
+
 ```bash
-git clone https://github.com/<you>/opengym-tv.git
-cd opengym-tv
-docker build -t opengym-tv .
 docker run -d --name opengym-tv --restart unless-stopped \
   -p 3000:3000 \
   -e OPENGYM_URL=https://gym.example.com \
   -v opengym-tv-data:/data \
-  opengym-tv
+  ghcr.io/ragibs/opengym-tv:latest
 ```
+
+| Tag | What it is |
+|---|---|
+| `latest` | The newest build of `main` |
+| `1.2.0`, `1.2`, `1` | Releases, once there are tagged ones |
+| `sha-<commit>` | One exact build, to pin it |
+
+To build the image yourself instead:
+
+```bash
+git clone https://github.com/ragibs/opengym-tv.git
+cd opengym-tv
+docker build -t opengym-tv .
+```
+
+Then run it as above, with `opengym-tv` in place of the `ghcr.io/…` name.
 
 Then point your reverse proxy at port 3000, for example with Caddy:
 
@@ -54,12 +70,15 @@ curl https://tv.example.com/healthz
 
 ## Docker Compose
 
-`docker-compose.yml` in this repository:
+`docker-compose.yml` in this repository uses the ready-made image:
 
 ```bash
 cp .env.example .env      # then set OPENGYM_URL (and OPENGYM_TOKEN if you use one)
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
+
+`docker compose up -d --build` builds the image from the folder instead.
 
 ## Next to openGym (same Docker host)
 
@@ -79,7 +98,8 @@ as before.
 
    ```bash
    cp .env.example .env    # set OPENGYM_TOKEN if you use one; OPENGYM_URL isn't needed here
-   docker compose -f docker-compose.with-opengym.yml up -d --build
+   docker compose -f docker-compose.with-opengym.yml pull
+   docker compose -f docker-compose.with-opengym.yml up -d
    ```
 
 3. Put HTTPS in front of port 3000. If openGym already sits behind a reverse proxy, add a second
@@ -266,8 +286,9 @@ The app appears on the launcher's app row as **openGym TV**. To update it, build
 
 ## Updating
 
-- **Docker / Compose:** `git pull`, then `docker compose up -d --build` (or rebuild and rerun the
-  container).
+- **Docker / Compose with the ready-made image:** `docker compose pull`, then
+  `docker compose up -d` (or `docker pull` and rerun the container).
+- **Built from source:** `git pull`, then `docker compose up -d --build`.
 - **Coolify from Git:** push, then redeploy.
 - **Coolify with file storages:** paste the changed files into their storages, then redeploy.
 
