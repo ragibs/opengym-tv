@@ -135,6 +135,47 @@ async function checkOpenGym () {
 
 /* ---------- the workout, from openGym's mailbox ---------- */
 let boxCache = { at: 0, value: null };
+
+// The mailbox keeps whichever snapshot reached it last, not the newest one: an upload from the
+// phone that was held up and lands after a newer one puts the older workout back (the TV then
+// showed set 1 during a rest, and the rest again after a Skip). Every snapshot carries the
+// phone's clock when it was made (`now`), so an older one than the newest already seen is set
+// aside and the newer one kept, until the phone sends something newer. Not forever: one that
+// reached the mailbox ten minutes after the kept one wins anyway, so a phone whose clock was set
+// back is followed again after that (a rest is rarely that long).
+const STALE_GRACE_MS = 10 * 60 * 1000;
+let kept = null;                      // { now, at, value }: the newest snapshot so far
+let setAside = 0;                     // the mailbox `at` of the last one set aside (counted once)
+// The phone's clock against the server's: each snapshot's `at` − `now` is that difference plus
+// however long the upload took, so the smallest one lately is the best guess at the clock alone.
+// A late upload no longer stretches the rest countdown by its own delay.
+const SKEW_WINDOW_MS = 30 * 60 * 1000;
+let skews = [];                       // [{ at, skew }] over the last SKEW_WINDOW_MS
+// Counts for /healthz: how many snapshots came, how many arrived out of order, the latest delay.
+const relayStats = { snapshots: 0, outOfOrder: 0, slowestUploadMs: 0 };
+function phoneNowOf (box) {
+  if (!box || typeof box.json !== 'string') return null;
+  try { const n = JSON.parse(box.json).now; return typeof n === 'number' && Number.isFinite(n) ? n : null; } catch { return null; }
+}
+function keepNewest (value) {
+  if (value.status !== 'ok' || typeof value.at !== 'number') return value;
+  const now = phoneNowOf(value);
+  if (now == null) return value;                                    // an older app without `now`
+  if (kept && value.at === kept.at) return kept.value;              // nothing new in the mailbox
+  if (kept && now < kept.now && value.at - kept.at < STALE_GRACE_MS) {
+    if (setAside !== value.at) { setAside = value.at; relayStats.outOfOrder++; }
+    return kept.value;
+  }
+  relayStats.snapshots++;
+  const skew = value.at - now;
+  skews = skews.filter(s => value.at - s.at < SKEW_WINDOW_MS).concat({ at: value.at, skew });
+  relayStats.slowestUploadMs = Math.max(relayStats.slowestUploadMs, skew - Math.min(...skews.map(s => s.skew)));
+  kept = { now, at: value.at, value };
+  return value;
+}
+/** Server clock − phone clock, from the quickest upload lately (0 when there's nothing yet). */
+const phoneSkew = fallback => (skews.length ? Math.min(...skews.map(s => s.skew)) : fallback);
+
 async function readBox () {
   if (Date.now() - boxCache.at < BOX_CACHE_MS && boxCache.value) return boxCache.value;
   if (!state.token) return { status: 'unpaired' };
@@ -145,6 +186,7 @@ async function readBox () {
     else if (!r.ok) value = { status: 'error', detail: 'openGym answered ' + r.status };
     else value = { status: 'ok', ...(await r.json()) };
   } catch (e) { value = { status: 'error', detail: 'openGym unreachable' }; }
+  value = keepNewest(value);
   boxCache = { at: Date.now(), value };
   return value;
 }
@@ -166,7 +208,7 @@ function view (box) {
     const phoneToday = r && num(snap.now) ? { at: snap.now, name: r.today && typeof r.today.name === 'string' ? r.today.name : '' } : null;
     return { status: 'idle', serverNow, snapAt: num(box.at), phoneToday };
   }
-  const skew = num(snap.now) && num(box.at) ? box.at - snap.now : 0; // server clock − phone clock
+  const skew = num(snap.now) && num(box.at) ? phoneSkew(box.at - snap.now) : 0; // server clock − phone clock
   const onServer = t => (num(t) ? t + skew : null);
   return {
     status: 'active',
@@ -235,7 +277,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
-    if (req.method === 'GET' && p === '/healthz') return json(res, 200, { ok: true, opengym: opengymStatus, source: SOURCE, plan: planStatus() });
+    if (req.method === 'GET' && p === '/healthz') return json(res, 200, { ok: true, opengym: opengymStatus, relay: relayStats, source: SOURCE, plan: planStatus() });
 
     // The TV page. A screen without a cookie gets one now, so it can be paired.
     if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
