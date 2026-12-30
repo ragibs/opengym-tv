@@ -219,6 +219,19 @@
     return null;
   }
 
+  // A hold that starts by itself (openGym's "Timed holds start by themselves"): 3 seconds to get
+  // ready from when the rest ended, then its planned time. null when no such hold is running. At
+  // the end it stays on 0:00 for a moment, until the phone says the set is done.
+  var COUNT_IN = 3, DEFAULT_HOLD = 45, HOLD_OVER = 5;
+  function holdClock (W, f, s) {
+    if (W.holdFrom == null || W.pausedAt || f.mode !== 'time' || f.group || !s || s.done) return null;
+    var t = (serverNow() - W.holdFrom) / 1000, sec = s.sec > 0 ? s.sec : DEFAULT_HOLD;
+    if (t < 0 || t >= COUNT_IN + sec + HOLD_OVER) return null;
+    if (t < COUNT_IN) return { ready: true, left: Math.ceil(COUNT_IN - t), part: 1 };
+    var left = Math.max(0, COUNT_IN + sec - t);
+    return { ready: false, left: Math.ceil(left), part: left / sec };
+  }
+
   /* ---------- screens ---------- */
   function show (id) {
     ['pair', 'idle', 'trouble', 'live'].forEach(function (s) { $(s).hidden = s !== id; });
@@ -306,8 +319,9 @@
     // rest: running on the phone, or held (paused)
     var restLeft = W.rest ? (W.rest.endsAt - serverNow()) / 1000 : null;
     var resting = (restLeft != null && restLeft > 0) || !!W.restPaused;
-    $('work').hidden = resting;
-    $('rest').hidden = !resting;
+    var hold = !resting && !allDone ? holdClock(W, f, f.sets[fsi]) : null;
+    $('work').hidden = resting || !!hold;
+    $('rest').hidden = !resting && !hold;
 
     // media: the exercise being done, or during a rest the one coming up
     setClip(f.id, resting && focusIdx !== cur);
@@ -354,7 +368,16 @@
     $('last').textContent = f.last ? 'Last time: ' + f.last : '';
 
     // the rest
+    if (hold) {
+      $('clock-label').textContent = hold.ready ? 'Get ready' : 'Hold';
+      $('countdown').textContent = hold.ready ? hold.left : mmss(hold.left);
+      $('countdown').classList.toggle('held', hold.ready);
+      $('rest-fill').style.transform = 'scaleX(' + hold.part + ')';
+      $('rest-next').innerHTML = '<b>' + esc(title(f.name)) + '</b> · ' + $('set-label').textContent + ' · ' + esc(plainTarget(f, s, unit));
+      $('rest-load').hidden = true;
+    }
     if (resting) {
+      $('clock-label').textContent = 'Rest';
       var total = W.rest && W.rest.total ? W.rest.total : null;
       var left = W.restPaused ? (W.restPaused.left || 0) : restLeft;
       $('countdown').textContent = mmss(left);

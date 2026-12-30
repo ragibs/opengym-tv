@@ -195,6 +195,23 @@ const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 // The snapshot trimmed to what a screen draws. Times move onto the server's clock: the phone's
 // `endsAt` is on the phone's clock, and the snapshot's `now` (protocol 2) against the mailbox's
 // `at` (when the server stored it) says how far apart the two clocks are.
+// A timed set's own clock is never in the snapshot, only its planned seconds. With openGym's
+// "Timed holds start by themselves" on (`settings.autoHolds`) it can be worked out, though: the
+// hold counts in for 3 s from the moment its rest ran out, or was skipped (lib/auto-holds.js).
+// So the last rest seen is remembered: once it is over the snapshot only says there is none.
+let restSeen = null;                  // { wid, endsAt, restAt, done }, the times on the phone's clock
+/** When the next hold's count-in begins (phone clock), or null when nothing says so. */
+function holdFrom (A, settings) {
+  if (!settings || settings.autoHolds !== true) return null;
+  const wid = A.id || null, restAt = num(A.restAt) || 0;
+  const done = A.entries.reduce((n, e) => n + (Array.isArray(e.sets) ? e.sets.filter(s => s.done).length : 0), 0);
+  const endsAt = A.rest && num(A.rest.endsAt);
+  if (endsAt || A.restPaused === true) { restSeen = { wid, endsAt: endsAt || null, restAt, done }; return endsAt || null; }
+  // Not after a set was ticked since that rest: it says nothing about the set after.
+  if (!restSeen || restSeen.wid !== wid || restSeen.done !== done) return null;
+  // `restAt` moves when the rest is changed by hand (a Skip), not when it runs out.
+  return restAt > restSeen.restAt ? restAt : restSeen.endsAt;
+}
 function view (box) {
   const serverNow = Date.now();
   if (box.status !== 'ok') return { status: box.status, detail: box.detail || null, serverNow };
@@ -223,6 +240,7 @@ function view (box) {
       cur: Math.max(0, Math.min(A.entries.length - 1, num(A.cur) || 0)),
       rest: A.rest && num(A.rest.endsAt) ? { endsAt: onServer(A.rest.endsAt), total: num(A.rest.total) } : null,
       restPaused: A.restPaused === true ? { left: num(A.restLeft) } : null,
+      holdFrom: onServer(holdFrom(A, snap.settings)),
       entries: A.entries.map(e => ({
         id: String(e.id),
         name: String(e.name || e.id),

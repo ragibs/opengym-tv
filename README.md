@@ -27,6 +27,9 @@ it's covered here because openGym's artwork isn't ours to republish.
   "Set 2 of 4", the target (`185 lb × 5`), left/right side for single-side sets, the rest
   countdown with the next set, a "Paused" chip, what's up next, elapsed time and overall
   progress.
+- **During a timed hold:** "Get ready" and the hold's countdown, when openGym's **Timed holds
+  start by themselves** is on (Settings → Workout). See
+  [docs/DEPLOY.md](docs/DEPLOY.md#troubleshooting).
 - **How to load the bar** (optional, needs an API token): `70 lb per side` with the plates to put
   on each side, drawn as round plates. It uses openGym's own rules: your plate set, your bar
   weights and whether the exercise loads per side or as one stack.
