@@ -240,7 +240,10 @@ Without a token the TV shows the workout. With a view-only openGym API token it 
 To set it up:
 
 1. In openGym, open **Settings → Integrations → API tokens** and create a token with
-   **Plans & routines: See** and every other category **Off**.
+   **Plans & routines: See**, **Workouts: See** and every other category **Off**. Workouts is
+   what tells the TV which sessions of a coach week or rotation you've already done. Without it
+   the week's plan can name the wrong one for today. If you only want the plates, or your plan
+   has fixed weekdays, Plans alone is enough.
 2. Set it as `OPENGYM_TOKEN` on the opengym-tv server and restart or redeploy it.
 3. `GET /healthz` reports `"plan": "ok"` once the server has read your plan data. Other values:
    `"not read yet"` (no screen has asked since the server started), `"no token"` (not set, or
@@ -309,4 +312,5 @@ survive updates as long as `/data` is a persistent volume.
 | A timed exercise shows its time but doesn't count down | openGym doesn't tell other screens when you press Play on a hold. Turn on **Timed holds start by themselves** in openGym (Settings → Workout): a hold then always starts 3 seconds after its rest ends or is skipped, so the TV can count along. The first hold, with no rest before it, and holds in a superset still show only their time. Pausing a hold on the phone doesn't pause the TV. |
 | No per-side line or week plan | `GET /healthz` should say `"plan": "ok"`. A cable, dumbbell or pin machine shows no plates unless you've set it to load per side in openGym. |
 | "your plates can't make the last 1.25 lb a side" | Your plate set has nothing that small. Add small plates to your inventory in openGym if you own them. |
+| The week plan names a session you've already done | The API token can't see your workouts. Make a new one with **Workouts: See** as well, set it as `OPENGYM_TOKEN` and restart or redeploy. |
 | The week plan says "Rest" on a day you trained | It shows what openGym *plans*. A workout started outside the plan doesn't change it. |
